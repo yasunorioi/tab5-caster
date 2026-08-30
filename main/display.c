@@ -1,7 +1,7 @@
 // display.c — see display.h.
 
 #include "display.h"
-#include "board_power.h"
+#include "board.h"
 #include "tab5_ili9881c_init.h"
 
 #include <string.h>

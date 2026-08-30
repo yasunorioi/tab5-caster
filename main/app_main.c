@@ -22,7 +22,7 @@
 #include "nmea_source.h"
 #include "debug_console.h"
 #include "net_mdns.h"
-#include "board_power.h"
+#include "board.h"
 #include "wifi_sta.h"
 #include "display.h"
 #include "backlight.h"

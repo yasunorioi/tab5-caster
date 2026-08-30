@@ -1,4 +1,11 @@
-// board_power.h — M5Stack Tab5 (ESP32-P4) board power rails.
+// board.h — board power/I2C seam. One impl per target, selected in CMakeLists:
+//   board_tab5.c  (ESP32-P4)  — this file's Tab5 impl (PI4IOE expanders below)
+//   board_c151.c  (ESP32-S3)  — PaperColor C151 (added in Phase 1)
+// Both satisfy the same board_power_init()/board_i2c_bus()/board_usb_5v_en()
+// contract so app_main stays target-agnostic.
+//
+// --- Tab5 (ESP32-P4) notes ---
+// M5Stack Tab5 board power rails.
 //
 // The USB-A host port's 5V (VBUS) is NOT on by default: it is gated by the
 // PI4IOE5V6408-style I/O expander #2 (I2C 0x44), port P3 = USB5V_EN, active

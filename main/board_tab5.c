@@ -1,4 +1,4 @@
-// board_power.c — see board_power.h.
+// board_tab5.c — Tab5 (ESP32-P4) board power rails. See board.h.
 //
 // Register map + init values are lifted verbatim from the official M5Stack
 // Tab5 BSP (M5Tab5-UserDemo .../m5stack_tab5.c, bsp_io_expander_pi4ioe_init +
@@ -7,7 +7,7 @@
 // 0x05, and there is a High-Impedance register (0x07) that MUST be cleared or
 // an "output" pin still floats. USB5V_EN = P3 (bit 3) on expander #2 (0x44).
 
-#include "board_power.h"
+#include "board.h"
 
 #include "driver/i2c_master.h"
 #include "freertos/FreeRTOS.h"

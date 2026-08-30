@@ -20,7 +20,7 @@
 #include "backlight.h"
 #include "touch.h"
 #include "nmea_source.h"
-#include "board_power.h"
+#include "board.h"
 #include "web_server.h"
 #include "driver/i2c_master.h"
 
