@@ -18,6 +18,6 @@
 // config. The box re-provisions on every power-up, so it stays the source of
 // truth and the Mosaic's own saved state is left untouched (no flash wear).
 //
-// Requires a CDC interface already open (usb_cdc_send_command). Returns ESP_OK
+// Requires the receiver command channel open (mosaic_link_send_command). Returns ESP_OK
 // if the receiver acknowledged the command ($R:, not $R?).
 esp_err_t mosaic_provision(void);

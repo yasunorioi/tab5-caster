@@ -22,7 +22,7 @@
 #include "driver/i2c_master.h"
 
 // Init the Tab5 system I2C bus + PI4IOE #2 and enable USB-A 5V (USB5V_EN).
-// Call before usb_cdc_source_start() so VBUS is up when the host installs.
+// Call before mosaic_link_start() so VBUS is up when the USB host installs.
 esp_err_t board_power_init(void);
 
 // Toggle USB-A VBUS (read-modify-write of the expander OUT_SET bit). Safe to

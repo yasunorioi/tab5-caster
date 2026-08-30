@@ -12,6 +12,7 @@
 #include "sdkconfig.h"
 
 #include "rtcm_monitor.h"
+#include "mosaic_link.h"
 #include "usb_cdc_source.h"
 #include "caster.h"
 #include "upstream.h"
@@ -208,7 +209,7 @@ static int cmd_mosaic(int argc, char **argv)
 
     char reply[1024];
     size_t n = 0;
-    esp_err_t err = usb_cdc_send_command(cmd, reply, sizeof(reply), &n, 1500);
+    esp_err_t err = mosaic_link_send_command(cmd, reply, sizeof(reply), &n, 1500);
     if (err == ESP_ERR_INVALID_STATE) {
         printf("no Mosaic CDC interface open — check `usb`\n");
         return 0;

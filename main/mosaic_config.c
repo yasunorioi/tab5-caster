@@ -4,9 +4,10 @@
 
 #include <string.h>
 #include <stdio.h>
+#include <stdbool.h>
 #include "esp_log.h"
 
-#include "usb_cdc_source.h"
+#include "mosaic_link.h"
 
 static const char *TAG = "mosaic_cfg";
 
@@ -57,7 +58,7 @@ static void provision_nmea(void)
              "setNMEAOutput, " NMEA_STREAM ", " NMEA_PORT ", " NMEA_MSGS ", " NMEA_RATE);
     char reply[256];
     size_t n = 0;
-    esp_err_t err = usb_cdc_send_command(cmd, reply, sizeof(reply), &n, 2000);
+    esp_err_t err = mosaic_link_send_command(cmd, reply, sizeof(reply), &n, 2000);
     if (err != ESP_OK) {
         ESP_LOGW(TAG, "NMEA provision TX failed: %s", esp_err_to_name(err));
         return;
@@ -76,7 +77,7 @@ esp_err_t mosaic_provision(void)
 
     char reply[512];
     size_t n = 0;
-    esp_err_t err = usb_cdc_send_command(cmd, reply, sizeof(reply), &n, 2000);
+    esp_err_t err = mosaic_link_send_command(cmd, reply, sizeof(reply), &n, 2000);
     if (err != ESP_OK) {
         ESP_LOGW(TAG, "provision TX failed: %s", esp_err_to_name(err));
         return err;

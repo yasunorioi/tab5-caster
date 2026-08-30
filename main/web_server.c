@@ -16,6 +16,7 @@
 #include "mbedtls/base64.h"
 
 #include "wifi_sta.h"
+#include "mosaic_link.h"
 #include "usb_cdc_source.h"
 #include "upstream.h"
 #include "rtcm_monitor.h"
@@ -411,7 +412,7 @@ static esp_err_t mosaic_post(httpd_req_t *req)
 
     char reply[512];
     size_t rlen = 0;
-    esp_err_t e = usb_cdc_send_command(cmd, reply, sizeof reply, &rlen, 1000);
+    esp_err_t e = mosaic_link_send_command(cmd, reply, sizeof reply, &rlen, 1000);
     httpd_resp_set_type(req, "text/plain");
     if (e == ESP_ERR_INVALID_STATE) {
         httpd_resp_sendstr(req, "(no Mosaic CDC interface open)");

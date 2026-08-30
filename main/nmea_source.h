@@ -39,7 +39,7 @@ typedef struct {
     int      gga_sats;         // satellites used in the fix
 } nmea_status_t;
 
-// Start the itf4 reader task (idempotent). Call after usb_cdc_source_start()
+// Start the itf4 reader task (idempotent). Called by mosaic_link_start()
 // (needs cdc_acm_host installed).
 void nmea_source_start(void);
 

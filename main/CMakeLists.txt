@@ -8,9 +8,10 @@
 # ── Board-agnostic core ────────────────────────────────────────────────────
 # Portable app + network + caster glue. Nothing here talks to a specific panel,
 # radio, or transport directly.
-# NOTE(phase2): mosaic_config/status_screen/gnss_view/web_server still reach the
-# USB transport's status/command symbols directly; the mosaic_link seam (Phase 2)
-# frees them so this list compiles for esp32s3 too. Today only esp32p4 is built.
+# The command/stream path is behind the mosaic_link seam (mosaic_link.h), so
+# mosaic_config is transport-agnostic. NOTE: status_screen/gnss_view/web_server
+# still read the USB-specific status (usb_cdc_source.h) for the diagnostics UI;
+# they're seam'd when the C151 status UI lands. Today only esp32p4 is built.
 set(COMMON_SRCS
     "app_main.c"
     "rtcm_sink.c"
@@ -34,7 +35,7 @@ set(COMMON_REQUIRES
 if(IDF_TARGET STREQUAL "esp32p4")          # M5Stack Tab5
     set(BOARD_SRCS
         "board_tab5.c"
-        "usb_cdc_source.c"             # Mosaic link: USB-host CDC-ACM (sweep+latch)
+        "usb_cdc_source.c"             # mosaic_link impl: USB-host CDC-ACM (sweep+latch)
         "nmea_source.c"
         "display.c"                    # MIPI-DSI ILI9881C/ST7123 + LVGL
         "backlight.c"
