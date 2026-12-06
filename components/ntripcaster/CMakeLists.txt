@@ -7,16 +7,18 @@
 # sdkconfig.h dir + the newlib toolchain sysroot). The archive comes out
 # riscv32 / RVC / ilp32f — the ABI esp-idf uses — so it links directly.
 
-# caster_glue.c provides caster_console_write() (the log sink the Zig lib calls);
-# caster.h declares that plus caster_start(). REQUIRES lists what the Zig
-# @cImports pull in so their public headers land in the include set below.
+# The C shim the Zig lib externs (see caster_shim.h):
+#   caster_glue.c — console log sink (caster_console_write)
+#   caster_os.c   — time / sleep / mutex / event / sem / task  (FreeRTOS, esp_timer)
+#   caster_net.c  — IPv4 sockets                               (lwIP)
+# caster.h declares caster_start()/caster_console_write(); caster_shim.h the rest.
 idf_component_register(
-    SRCS "caster_glue.c"
+    SRCS "caster_glue.c" "caster_os.c" "caster_net.c"
     INCLUDE_DIRS "."
     REQUIRES freertos lwip esp_timer esp_netif esp_common esp_system pthread
-    # Force caster_glue.o (caster_console_write) into the link: the Zig lib is
-    # the only referrer and is processed after this archive, so without
-    # WHOLE_ARCHIVE the glue object is dropped and the symbol goes unresolved.
+    # Force the shim objects into the link: the Zig lib is the only referrer and
+    # is processed after this archive, so without WHOLE_ARCHIVE these objects are
+    # dropped and every caster_* symbol goes unresolved.
     WHOLE_ARCHIVE
 )
 
