@@ -24,3 +24,8 @@ dependencies:
   # LVGL + the Espressif port glue (display flush + tick + task lock).
   # https://components.espressif.com/components/espressif/esp_lvgl_port
   espressif/esp_lvgl_port: "^2.3.0"
+  # Shared Tab5 (ESP32-P4) display/board bring-up HAL — board_power / display /
+  # esp_lcd_st7123 / tab5_ili9881c_init / tab5_st7123_init. Formerly copy-pasted
+  # into main/; now shared with tab5-client. Pulls esp_lcd_ili9881c transitively.
+  tab5-board:
+    git: https://github.com/yasunorioi/tab5-board.git
