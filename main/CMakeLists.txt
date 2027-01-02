@@ -1,6 +1,6 @@
 # tab5-caster — board-agnostic core + one board layer selected by target.
 #
-#   esp32p4  → M5Stack Tab5          (board_tab5.c, USB-host Mosaic link, DSI LVGL)
+#   esp32p4  → M5Stack Tab5          (tab5-board component, USB-host Mosaic link, DSI LVGL)
 #   esp32s3  → M5Stack PaperColor C151 (board_c151.c, UART Mosaic link, e-paper) [Phase 1+]
 #
 # Adding the C151 = filling in the esp32s3 branch below, not touching COMMON_SRCS.
@@ -34,17 +34,13 @@ set(COMMON_REQUIRES
 # ── Board layer (exactly one, by target) ───────────────────────────────────
 if(IDF_TARGET STREQUAL "esp32p4")          # M5Stack Tab5
     set(BOARD_SRCS
-        "board_tab5.c"
         "usb_cdc_source.c"             # mosaic_link impl: USB-host CDC-ACM (sweep+latch)
         "nmea_source.c"
-        "display.c"                    # MIPI-DSI ILI9881C/ST7123 + LVGL
         "backlight.c"
         "touch.c"
-        "tab5_ili9881c_init.c"
-        "esp_lcd_st7123.c"
-        "tab5_st7123_init.c"
     )
     set(BOARD_REQUIRES
+        tab5-board                    # board power / I2C / MIPI-DSI display (shared with tab5-client)
         esp_wifi_remote               # WiFi via onboard C6 (ESP-Hosted/SDIO)
         esp_lcd esp_lcd_ili9881c esp_driver_ledc esp_lvgl_port
     )

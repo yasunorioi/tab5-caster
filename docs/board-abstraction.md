@@ -39,9 +39,9 @@ seam の裏に隔離する。純ロジック（RTCM/SBF/cut-fill/caster）とネ
 
 | seam ヘッダ | 契約 | Tab5 実装 | C151 実装 |
 |---|---|---|---|
-| `board.h` | 電源/GPIO/I2C bus 初期化、USB-VBUSゲート、機種名 | `board_tab5.c`（PI4IOE #1/#2, system I2C 31/32） | `board_c151.c`（VBUSゲート no-op、任意で SHT40/RTC I2C） |
-| `mosaic_link.h` | バイト源コールバック登録 + writer（コマンド/RTCM注入） + 状態 | `mosaic_link_usbcdc.c`（現 `usb_cdc_source`+`nmea_source`、sweep+latch、itfトポロジ） | `mosaic_link_uart.c`（固定UART、sweep無し、単一/複数UART） |
-| `display.h`（統合） | `lv_display_t*` を返す／LVGL disp を立てる | `display_dsi.c`（現 `display`+`esp_lvgl_port`+ILI9881C/ST7123） | `display_epaper.c`（M5GFX→LVGL flush、部分/全面リフレッシュ制御） |
+| `board.h` | 電源/GPIO/I2C bus 初期化、USB-VBUSゲート、機種名 | 共有コンポーネント `tab5-board` の `board_power`（PI4IOE #1/#2, system I2C 31/32）。`board.h` が P4 で取り込む | `board_c151.c`（VBUSゲート no-op、任意で SHT40/RTC I2C） |
+| `mosaic_link.h` | バイト源コールバック登録 + writer（コマンド/RTCM注入） + 状態 | `usb_cdc_source.c`+`nmea_source.c`（ファイル名は据置、sweep+latch、itfトポロジ） | `mosaic_link_uart.c`（固定UART、sweep無し、単一/複数UART） |
+| `display.h`（統合） | `lv_display_t*` を返す／LVGL disp を立てる | 共有コンポーネント `tab5-board` の `display`（`esp_lvgl_port`+ILI9881C/ST7123） | `display_epaper.c`（M5GFX→LVGL flush、部分/全面リフレッシュ制御） |
 | `input.h` | 入力イベント（ページ送り/決定/戻る） | `input_touch.c`（現 `touch`） | `input_buttons.c`（3ボタン） |
 | `backlight.h` | duty 0..100（現状のまま） | 現 `backlight.c`（LEDC + 電源学習） | no-op（電子ペーパー） |
 | `wifi_sta.h` | STA接続/状態/creds（**APは現行通り**） | 現 `wifi_sta.c` + C6 reset(GPIO15) | 同じAPI・ネイティブ init（C6 reset無し） |
