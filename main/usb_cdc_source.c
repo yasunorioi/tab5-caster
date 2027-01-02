@@ -1,18 +1,18 @@
-// usb_cdc_source.c — USB Host CDC-ACM driver skeleton. See usb_cdc_source.h.
-//
-// Compiles clean for esp32p4 on ESP-IDF 5.4.4 with usb_host_cdc_acm 2.4.0.
-// Runtime is UNTESTED — no hardware yet. Marked TODO(hw) where a real device is
-// needed (VID/PID/interface, HS-OTG port + VBUS).
+// usb_cdc_source.c — ESP32-P4 / Tab5 implementation of the mosaic_link seam
+// (mosaic_link.h) over USB-host CDC-ACM. USB-specific diagnostics stay in
+// usb_cdc_source.h; the board-agnostic entry points (mosaic_link_start /
+// mosaic_link_send_command) are defined here.
 //
 // Data flow:
 //   USB HS OTG  ->  cdc_acm_host data_cb  ->  rtcm_sink_push()  ->  StreamBuffer
 //
 // Bring-up order (see README milestones):
 //   M0: device attaches, new_dev_cb logs VID/PID + every interface descriptor.
-//       Fill in MOSAIC_VID / MOSAIC_PID / MOSAIC_CDC_ITF from that log.
 //   M1: data_cb fires; hex dump shows RTCM3 preamble 0xD3 (rtcm_sink consumer).
 
 #include "usb_cdc_source.h"
+#include "mosaic_link.h"
+#include "nmea_source.h"
 
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -183,7 +183,7 @@ static void cdc_event_cb(const cdc_acm_host_dev_event_data_t *event, void *user_
 static volatile uint32_t s_rx_since_open;
 
 // Command-reply capture: while s_cmd_capture is set, cdc_data_cb tees a COPY of
-// every received byte into s_cmd_rx so usb_cdc_send_command() can read the
+// every received byte into s_cmd_rx so mosaic_link_send_command() can read the
 // Mosaic's ASCII reply. The bytes still go to rtcm_sink as usual, so capturing
 // never interrupts a live stream.
 static StreamBufferHandle_t s_cmd_rx;
@@ -201,8 +201,8 @@ static bool cdc_data_cb(const uint8_t *data, size_t data_len, void *user_arg)
     return true;
 }
 
-esp_err_t usb_cdc_send_command(const char *cmd, char *reply, size_t reply_max,
-                               size_t *reply_len, uint32_t timeout_ms)
+esp_err_t mosaic_link_send_command(const char *cmd, char *reply, size_t reply_max,
+                                   size_t *reply_len, uint32_t timeout_ms)
 {
     if (reply_len) *reply_len = 0;
     cdc_acm_dev_hdl_t cdc = s_cdc;
@@ -373,7 +373,7 @@ static void cdc_task(void *arg)
     }
 }
 
-esp_err_t usb_cdc_source_start(void)
+esp_err_t mosaic_link_start(void)
 {
     s_status.cur_itf = 0xFF;
     s_status.stream_itf = 0xFF;
@@ -396,5 +396,10 @@ esp_err_t usb_cdc_source_start(void)
     if (xTaskCreate(cdc_task, "cdc", 4096, NULL, 5, NULL) != pdPASS) {
         return ESP_ERR_NO_MEM;
     }
+    // Read-only NMEA (GGA+GSV) on the Mosaic's second COM (itf4) for the GNSS
+    // view — independent of the RTCM3 caster path on itf2. Folded in here so the
+    // caller only brings up "the receiver link" once; needs cdc_acm_host, which
+    // the cdc_task above installs.
+    nmea_source_start();
     return ESP_OK;
 }

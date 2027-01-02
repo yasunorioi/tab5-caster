@@ -1,60 +1,38 @@
 # components/ntripcaster — cross-compiles the Zig ntripcaster (~/ntripcaster)
 # into libntripcaster.a and links it into the firmware.
 #
-# The Zig backend files (io_lwip.zig / os_lwip.zig) @cImport FreeRTOS + lwIP +
-# esp_timer headers, so we hand `zig build caster-lib` the same include set IDF
-# gives its C components (every build component's public INCLUDE_DIRS + the
-# sdkconfig.h dir + the newlib toolchain sysroot). The archive comes out
-# riscv32 / RVC / ilp32f — the ABI esp-idf uses — so it links directly.
+# The Zig backend files (io_lwip.zig / os_lwip.zig) do NOT @cImport FreeRTOS /
+# lwIP headers — Zig 0.16's translate-c cannot resolve ESP-IDF newlib's
+# `#include_next <sys/reent.h>` layering. Instead the FreeRTOS/lwIP primitives
+# live in the C shim below (caster_os.c / caster_net.c), compiled here by the IDF
+# GCC toolchain (which sees the real headers), and the Zig side just `extern fn`s
+# them. So `zig build caster-lib` needs NO IDF include set at all — it emits a
+# riscv32 / RVC / ilp32f archive (the ABI esp-idf uses) that links directly.
 
-# The C shim the Zig lib externs (see caster_shim.h):
-#   caster_glue.c — console log sink (caster_console_write)
-#   caster_os.c   — time / sleep / mutex / event / sem / task  (FreeRTOS, esp_timer)
-#   caster_net.c  — IPv4 sockets                               (lwIP)
-# caster.h declares caster_start()/caster_console_write(); caster_shim.h the rest.
+# The C shim (caster_glue.c: caster_console_write log sink; caster_os.c:
+# FreeRTOS/esp_timer wrappers; caster_net.c: lwIP socket wrappers) provides every
+# symbol the Zig lib imports. REQUIRES lists the components whose headers the
+# shim includes.
 idf_component_register(
     SRCS "caster_glue.c" "caster_os.c" "caster_net.c"
     INCLUDE_DIRS "."
     REQUIRES freertos lwip esp_timer esp_netif esp_common esp_system pthread
-    # Force the shim objects into the link: the Zig lib is the only referrer and
-    # is processed after this archive, so without WHOLE_ARCHIVE these objects are
-    # dropped and every caster_* symbol goes unresolved.
+    # Force the shim objects (caster_console_write + caster_os/caster_net
+    # wrappers) into the link: the Zig lib is the only referrer and is processed
+    # after this archive, so without WHOLE_ARCHIVE these objects are dropped and
+    # their symbols go unresolved.
     WHOLE_ARCHIVE
 )
 
 set(NTRIPCASTER_DIR "$ENV{HOME}/ntripcaster")
 
-# ── assemble the include set for zig's @cImport ──────────────────────────────
-# Union of every build component's public include dirs (this is the same set the
-# C compiler sees, resolved transitively by the component manager).
-idf_build_get_property(_all_comps BUILD_COMPONENTS)
-set(_zig_incs "")
-foreach(_c ${_all_comps})
-    idf_component_get_property(_cdir ${_c} COMPONENT_DIR)
-    idf_component_get_property(_cinc ${_c} INCLUDE_DIRS)
-    foreach(_d ${_cinc})
-        if(IS_ABSOLUTE "${_d}")
-            list(APPEND _zig_incs "${_d}")
-        else()
-            list(APPEND _zig_incs "${_cdir}/${_d}")
-        endif()
-    endforeach()
-endforeach()
-# sdkconfig.h (generated) + the newlib sysroot include (compiler builtin — not a
-# component, derived from the cross-gcc path).
-list(APPEND _zig_incs "${CMAKE_BINARY_DIR}/config")
-get_filename_component(_tc_bindir "${CMAKE_C_COMPILER}" DIRECTORY)
-list(APPEND _zig_incs "${_tc_bindir}/../riscv32-esp-elf/include")
-list(REMOVE_DUPLICATES _zig_incs)
-
 # ── build the static lib ─────────────────────────────────────────────────────
+# No @cImport on the Zig side, so no IDF/newlib include set is passed — the lib
+# is fully self-contained (Zig std + its own sources) and links against the C
+# shim symbols at the firmware link step.
 set(CASTER_LIB "${CMAKE_CURRENT_BINARY_DIR}/zig-out/lib/libntripcaster.a")
 # Match esp32p4's ISA/ABI: rv32imafc, single-float (ilp32f).
 set(ZIG_CPU "generic_rv32+m+a+f+c")
-
-# The include list can be long; pass it via env (';'-joined) so it survives as a
-# single argument. build.zig splits NTRIPCASTER_IDF_INCLUDES on ';'.
-string(REPLACE ";" "\;" _zig_incs_env "${_zig_incs}")
 
 # Trigger a rebuild when any Zig source changes. Without a DEPENDS the OUTPUT-only
 # rule runs just once (when the .a is absent), so edits to ~/ntripcaster would
@@ -65,9 +43,7 @@ list(APPEND _zig_srcs "${NTRIPCASTER_DIR}/build.zig")
 
 add_custom_command(
     OUTPUT ${CASTER_LIB}
-    COMMAND ${CMAKE_COMMAND} -E env
-            "NTRIPCASTER_IDF_INCLUDES=${_zig_incs_env}"
-            zig build caster-lib
+    COMMAND zig build caster-lib
                 -Dio-backend=lwip
                 -Dtarget=riscv32-freestanding
                 -Dcpu=${ZIG_CPU}

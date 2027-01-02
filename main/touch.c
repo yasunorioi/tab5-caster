@@ -6,7 +6,7 @@
 // This file is original work, not a GPL derivative. See NOTICE.
 
 #include "touch.h"
-#include "board_power.h"   // board_i2c_bus()
+#include "board.h"   // board_i2c_bus()
 
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"

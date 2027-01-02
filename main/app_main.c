@@ -18,11 +18,11 @@
 
 #include "rtcm_sink.h"
 #include "rtcm_monitor.h"
-#include "usb_cdc_source.h"
-#include "nmea_source.h"
+#include "mosaic_link.h"
+#include "usb_cdc_source.h"   // P4 impl's USB diagnostics for the liveness log
 #include "debug_console.h"
 #include "net_mdns.h"
-#include "board_power.h"
+#include "board.h"
 #include "wifi_sta.h"
 #include "display.h"
 #include "backlight.h"
@@ -80,7 +80,7 @@ void app_main(void)
 
     // Console FIRST. This is a headless box whose only operator interface is the
     // USB-C serial/JTAG console — the REPL must come up before anything that can
-    // block or abort. usb_cdc_source_start() blocks app_main until usb_host_install
+    // block or abort. mosaic_link_start() blocks app_main until usb_host_install
     // returns (and aborts on failure); if the HS-OTG PHY/VBUS isn't up on real
     // hardware, starting the console after it would leave the box mute. The REPL
     // runs on its own task, so it survives even if USB host bring-up hangs below.
@@ -145,14 +145,11 @@ void app_main(void)
         }
     }
 
-    // Install the USB host + CDC-ACM source. Blocks until usb_host_install()
-    // returns; on real hardware this succeeds (host=1). Kept ahead of WiFi so a
-    // dead C6 can never starve the caster of its byte source.
-    ESP_ERROR_CHECK(usb_cdc_source_start());
-
-    // Read-only NMEA (GGA+GSV) on the Mosaic's second COM (itf4) for the panel's
-    // GNSS view — independent of the RTCM3 caster path on itf2.
-    nmea_source_start();
+    // Bring up the receiver link (mosaic_link seam): RTCM3 -> rtcm_sink, plus the
+    // read-only NMEA (GGA+GSV) reader for the GNSS view. On P4 this installs the
+    // USB host + CDC-ACM and blocks until usb_host_install() returns; kept ahead
+    // of WiFi so a dead C6 can never starve the caster of its byte source.
+    ESP_ERROR_CHECK(mosaic_link_start());
 
     // Advertise as rtk.local + _ntrip._tcp for zero-config field discovery.
     // NOTE(hw): needs a netif (WiFi via C6/ESP-Hosted or Ethernet) to be

@@ -1,21 +1,19 @@
-// usb_cdc_source.h — USB Host CDC-ACM driver for the Septentrio mosaic-go.
+// usb_cdc_source.h — USB-specific diagnostics for the ESP32-P4 / Tab5 impl of
+// the mosaic_link seam. The board-agnostic entry points (mosaic_link_start /
+// mosaic_link_send_command) live in mosaic_link.h; this header exposes only the
+// USB-flavoured status used by the `usb` console command, the liveness log, and
+// the status UI.
 //
-// Brings up the ESP32-P4 USB2.0 OTG in Host mode, opens the Mosaic's virtual
-// COM (CDC-ACM) interface, and forwards every received byte into rtcm_sink.
-// The Mosaic exposes a COMPOSITE device (several CDC-ACM serial ports + a USB
-// network interface for its web UI) — we bind ONE CDC interface, the one
-// configured to stream RTCM3.
+// usb_cdc_source.c brings up the ESP32-P4 USB2.0 OTG in Host mode, opens the
+// Mosaic's virtual COM (CDC-ACM), and forwards every received byte into
+// rtcm_sink. The Mosaic is a COMPOSITE device (several CDC-ACM ports + a USB
+// network interface); we bind the ONE CDC interface streaming RTCM3.
 
 #pragma once
 
 #include <stdint.h>
 #include <stdbool.h>
 #include "esp_err.h"
-
-// Starts two tasks: the USB host library event pump, and the CDC connect/read
-// loop. Returns after the host stack is installed; device attach is async.
-// rtcm_sink_init() must have been called first.
-esp_err_t usb_cdc_source_start(void);
 
 // Compact per-interface topology summary, filled at attach by walking the
 // active config descriptor. Rendered into the periodic liveness line so the
@@ -36,17 +34,3 @@ typedef struct {
 } usb_cdc_status_t;
 
 void usb_cdc_source_status(usb_cdc_status_t *out);
-
-// Send an ASCII command to the Mosaic over the currently-open CDC interface and
-// collect the receiver's reply. A CR/LF is appended. Bytes arriving while the
-// command is in flight are captured into `reply` (NUL-terminated, truncated to
-// reply_max-1); the capture ends after ~300 ms of silence or when `reply` fills.
-// Used by the `mosaic` console passthrough and by mosaic_provision().
-//   ESP_ERR_INVALID_STATE — no CDC interface open yet.
-// The Septentrio command interface is line-oriented and accepts commands on the
-// same port that streams data, so this works whether or not RTCM3 is flowing.
-// `reply_len` (may be NULL) receives the number of bytes captured — use it, not
-// strlen(reply), since a port that also streams RTCM3 can tee binary bytes (incl.
-// NUL) into the reply alongside the ASCII response.
-esp_err_t usb_cdc_send_command(const char *cmd, char *reply, size_t reply_max,
-                               size_t *reply_len, uint32_t timeout_ms);
